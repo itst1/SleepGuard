@@ -1,6 +1,10 @@
 import Cocoa
 import ServiceManagement
 
+/// 日本語環境なら ja、それ以外は en を返す
+let isJapanese = Locale.preferredLanguages.first?.hasPrefix("ja") ?? false
+func L(_ ja: String, _ en: String) -> String { isJapanese ? ja : en }
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
@@ -39,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let on = sleepDisabled()
         let b = item.button!
         b.image = NSImage(systemSymbolName: on ? "cup.and.saucer.fill" : "moon.zzz",
-                          accessibilityDescription: on ? "スリープしない" : "通常")
+                          accessibilityDescription: on ? L("スリープしない", "Awake") : L("通常", "Normal"))
         b.image?.isTemplate = true
         b.imagePosition = .imageLeading
         b.title = on ? " " + (remaining() ?? "∞") : ""
@@ -55,31 +59,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if on {
             if let r = remaining(), let e = endTime {
                 let f = DateFormatter(); f.dateFormat = "H:mm"
-                status = "閉じてもスリープしない（残り \(r)・\(f.string(from: e))まで）"
+                status = L("閉じてもスリープしない（残り \(r)・\(f.string(from: e))まで）", "Awake with lid closed (\(r) left, until \(f.string(from: e)))")
             } else {
-                status = "閉じてもスリープしない（無期限）"
+                status = L("閉じてもスリープしない（無期限）", "Awake with lid closed (indefinitely)")
             }
         } else {
-            status = "通常（閉じるとスリープ）"
+            status = L("通常（閉じるとスリープ）", "Normal (sleeps when lid is closed)")
         }
         add(m, status, nil, enabled: false)
-        add(m, "バッテリー \(bat.pct)・" + (bat.onAC ? "電源接続中" : "⚠️ 充電器なし"), nil, enabled: false)
+        add(m, L("バッテリー", "Battery") + " \(bat.pct) · " + (bat.onAC ? L("電源接続中", "On AC power") : L("⚠️ 充電器なし", "⚠️ Not charging")), nil, enabled: false)
         m.addItem(.separator())
 
-        let header = NSMenuItem(title: "閉じてもスリープしない", action: nil, keyEquivalent: "")
+        let header = NSMenuItem(title: L("閉じてもスリープしない", "Stay awake with lid closed"), action: nil, keyEquivalent: "")
         header.isEnabled = false
         m.addItem(header)
-        for (title, sec) in [("30分", 1800), ("1時間", 3600), ("2時間", 7200), ("4時間", 14400), ("8時間", 28800), ("無期限", 0)] {
+        for (title, sec) in [(L("30分", "30 minutes"), 1800), (L("1時間", "1 hour"), 3600), (L("2時間", "2 hours"), 7200), (L("4時間", "4 hours"), 14400), (L("8時間", "8 hours"), 28800), (L("無期限", "Indefinitely"), 0)] {
             let it = add(m, "   " + title, #selector(start(_:)))
             it.tag = sec
         }
         m.addItem(.separator())
-        let stopItem = add(m, "元に戻す（スリープする）", #selector(stop))
+        let stopItem = add(m, L("元に戻す（スリープする）", "Turn off (allow sleep)"), #selector(stop))
         stopItem.isEnabled = on
         m.addItem(.separator())
-        let login = add(m, "ログイン時に起動", #selector(toggleLogin))
+        let login = add(m, L("ログイン時に起動", "Launch at login"), #selector(toggleLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        add(m, "終了", #selector(quit))
+        add(m, L("終了", "Quit"), #selector(quit))
     }
 
     @discardableResult
@@ -98,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UserDefaults.standard.set(sec > 0 ? Date().addingTimeInterval(Double(sec)).timeIntervalSince1970 : 0, forKey: endKey)
         refresh()
         if !battery().onAC {
-            notify("充電器がつながっていません", "バッテリー \(battery().pct) のまま、閉じても動き続けます。")
+            notify(L("充電器がつながっていません", "Not connected to power"), L("バッテリー \(battery().pct) のまま、閉じても動き続けます。", "Your Mac will keep running on battery (\(battery().pct)) with the lid closed."))
         }
     }
     @objc func stop() {
@@ -111,7 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
             else { try SMAppService.mainApp.register() }
         } catch {
-            notify("ログイン項目を変更できませんでした", error.localizedDescription)
+            notify(L("ログイン項目を変更できませんでした", "Could not change the login item"), error.localizedDescription)
         }
     }
     @objc func quit() { NSApp.terminate(nil) }

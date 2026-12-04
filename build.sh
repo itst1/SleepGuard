@@ -1,11 +1,16 @@
 #!/bin/sh
 # SleepGuard をビルドして ~/Applications/SleepGuard.app に置く
+# 使い方: ./build.sh [出力先フォルダ]  (省略時は ~/Applications)
 set -e
 cd "$(dirname "$0")"
-APP=~/Applications/SleepGuard.app
+APP="${1:-$HOME/Applications}/SleepGuard.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-swiftc -O -target arm64-apple-macos13.0 main.swift -o "$APP/Contents/MacOS/SleepGuard"
+TMP=$(mktemp -d)
+swiftc -O -target arm64-apple-macos13.0  main.swift -o "$TMP/arm64"
+swiftc -O -target x86_64-apple-macos13.0 main.swift -o "$TMP/x86_64"
+lipo -create "$TMP/arm64" "$TMP/x86_64" -output "$APP/Contents/MacOS/SleepGuard"
+rm -rf "$TMP"
 cp sleepguard.sh "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>

@@ -1,35 +1,61 @@
 # SleepGuard
 
-MacBook を**閉じてもスリープしない**ようにする、メニューバー常駐アプリです。
+**Keep your MacBook awake with the lid closed** — a tiny, free menu bar app.
 
-## できること
+[日本語](README.ja.md)
 
-- メニューバーのアイコンから「30分 / 1時間 / 2時間 / 4時間 / 8時間 / 無期限」を選ぶと、蓋を閉じてもスリープしなくなります
-- 時間が来たら自動で元に戻ります（「元に戻す」で途中解除も可）
-- 有効中はアイコンが ☕ になり、残り時間を表示
-- バッテリー残量と電源接続の有無を表示し、充電器なしのときは警告
-- 「ログイン時に起動」に対応
+<img src="docs/screenshot-en.png" width="340" alt="SleepGuard menu">
 
-## 仕組み
+Most "keep awake" apps (Caffeine, KeepingYouAwake, …) only prevent sleep while the lid is open.
+SleepGuard flips macOS's own `pmset disablesleep` switch, so your Mac keeps running **with the lid closed — no external display, keyboard or charger required.**
 
-`pmset -a disablesleep 1` で蓋を閉じたときのスリープを無効にし、指定時間後に `pmset -a disablesleep 0` で戻します。
-管理者権限が必要なため、切り替えのたびに macOS のパスワード入力ダイアログが出ます。
+## Features
 
-## ビルド
+- Pick a duration from the menu bar: **30 min / 1 h / 2 h / 4 h / 8 h / indefinitely**
+- Automatically goes back to normal when the time is up (or choose **Turn off** at any time)
+- The icon turns into ☕ and shows the remaining time while active
+- Shows battery level and warns you when you are not on power
+- Launch at login
+- Universal binary (Apple silicon & Intel), macOS 13 Ventura or later
+- English / Japanese UI
 
-Xcode のコマンドラインツールがあれば、次の 1 行で `~/Applications/SleepGuard.app` が作られます。
+## Install
+
+1. Download `SleepGuard.zip` from the [latest release](https://github.com/itst1/SleepGuard/releases/latest) and unzip it.
+2. Move `SleepGuard.app` to `/Applications`.
+3. The app is not notarized by Apple, so macOS blocks it the first time. Either
+   - open **System Settings → Privacy & Security** and click **Open Anyway**, or
+   - run once in Terminal:
+     ```bash
+     xattr -dr com.apple.quarantine /Applications/SleepGuard.app
+     ```
+
+You will be asked for your password each time you switch, because changing the sleep setting requires administrator rights.
+
+## Build from source
+
+Requires the Xcode Command Line Tools (`xcode-select --install`).
 
 ```bash
-./build.sh
+git clone https://github.com/itst1/SleepGuard.git
+cd SleepGuard
+./build.sh            # creates ~/Applications/SleepGuard.app
 ```
 
-## 注意
+## How it works
 
-- 蓋を閉じたまま動かすと熱がこもりやすいので、カバンなどに入れないでください
-- 時間指定中に再起動すると自動で戻らないことがあります。そのときはメニューの「元に戻す」か `sudo pmset -a disablesleep 0` を実行してください
+| Action | Command run as administrator |
+|---|---|
+| Start | `pmset -a disablesleep 1`, then a background timer runs `pmset -a disablesleep 0` after the chosen time |
+| Turn off | stops the timer and runs `pmset -a disablesleep 0` |
 
-## ファイル
+The helper script is [`sleepguard.sh`](sleepguard.sh); the app itself is a single file, [`main.swift`](main.swift).
 
-- `main.swift` — メニューバーアプリ本体
-- `sleepguard.sh` — 管理者権限で実行する補助スクリプト（start / stop / timer）
-- `build.sh` — `.app` を組み立ててアドホック署名する
+## Notes
+
+- A closed MacBook gets warm. Don't put it in a bag while it is running.
+- If you restart before the timer ends, the timer is lost. Choose **Turn off**, or run `sudo pmset -a disablesleep 0`.
+
+## License
+
+[MIT](LICENSE)
